@@ -11,6 +11,9 @@ type = "int"
 [tool.ariadne-codegen.scalars.DATETIME]
 type = "datetime.datetime"
 
+[tool.ariadne-codegen.scalars.ID]
+type = "int"
+
 [tool.ariadne-codegen.scalars.CODE]
 type = ".custom_scalars.Code"
 serialize = ".custom_scalars.serialize_code"

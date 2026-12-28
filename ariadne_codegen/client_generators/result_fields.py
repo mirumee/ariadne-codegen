@@ -182,9 +182,7 @@ def parse_scalar_type(
     nullable: bool,
     context: FieldContext,
 ) -> Annotation:
-    if type_.name in SIMPLE_TYPE_MAP:
-        return generate_annotation_name(SIMPLE_TYPE_MAP[type_.name], nullable)
-
+    # Custom scalars come first, so that a built-in scalar (e.g. ID) can be mapped.
     if type_.name in context.definitions.custom_scalars:
         context.custom_scalars.append(type_.name)
         annotation = generate_result_scalar_annotation(
@@ -193,6 +191,9 @@ def parse_scalar_type(
         if nullable:
             annotation = generate_nullable_annotation(annotation)
         return annotation
+
+    if type_.name in SIMPLE_TYPE_MAP:
+        return generate_annotation_name(SIMPLE_TYPE_MAP[type_.name], nullable)
 
     return generate_annotation_name(ANY, nullable)
 

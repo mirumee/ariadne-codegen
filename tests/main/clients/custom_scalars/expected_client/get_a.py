@@ -16,6 +16,7 @@ class GetATestQuery(BaseModel):
     code: Annotated[Code, BeforeValidator(parse_code)]
     id: int
     other: Any
+    builtin: int
 
 
 GetA.model_rebuild()

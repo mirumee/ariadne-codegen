@@ -55,6 +55,13 @@ def parse_input_field_type(
     multipart_uploads: bool = True,
 ) -> tuple[Annotation, str]:
     if isinstance(type_, GraphQLScalarType):
+        # Custom scalars come first, so that a built-in scalar (e.g. ID) can be mapped.
+        if custom_scalars and type_.name in custom_scalars:
+            annotation = generate_input_scalar_annotation(custom_scalars[type_.name])
+            if nullable:
+                annotation = generate_nullable_annotation(annotation)
+            return (annotation, type_.name)
+
         # Without multipart uploads there is no `Upload` class to annotate with,
         # so `Upload` is treated like any other scalar.
         scalars_map = INPUT_SCALARS_MAP if multipart_uploads else SIMPLE_TYPE_MAP
@@ -65,12 +72,6 @@ def parse_input_field_type(
                 ),
                 "",
             )
-
-        if custom_scalars and type_.name in custom_scalars:
-            annotation = generate_input_scalar_annotation(custom_scalars[type_.name])
-            if nullable:
-                annotation = generate_nullable_annotation(annotation)
-            return (annotation, type_.name)
 
         return generate_annotation_name(name=ANY, nullable=nullable), ""
 
