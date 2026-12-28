@@ -75,11 +75,11 @@ class Client(AsyncBaseClient):
               }
             }
 
-            fragment fragmentA on TypeA @mixin(from: ".mixins_a", import: "MixinA") {
+            fragment fragmentA on TypeA {
               fieldA
             }
 
-            fragment fragmentB on TypeB @mixin(from: ".mixins_b", import: "MixinB") {
+            fragment fragmentB on TypeB {
               fieldB
             }
             """)

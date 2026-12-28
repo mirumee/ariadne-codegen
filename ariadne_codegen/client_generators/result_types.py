@@ -4,6 +4,7 @@ from typing import Any, Optional, Union, cast
 from warnings import warn
 
 from graphql import (
+    REMOVE,
     DirectiveNode,
     ExecutableDefinitionNode,
     FieldNode,
@@ -688,12 +689,9 @@ class ResultTypesGenerator:
     def _get_node_without_mixin_directive(self, node: Node) -> Node:
         class RemoveMixinVisitor(Visitor):
             @staticmethod
-            def enter_field(node: FieldNode, *_args: Any) -> FieldNode:
-                node.directives = tuple(
-                    d for d in node.directives or [] if d.name.value != MIXIN_NAME
-                )
-                return node
+            def enter_directive(node: DirectiveNode, *_args: Any) -> Any:
+                # Removes @mixin wherever it is used (fields, fragment definitions).
+                # visit() builds new parent nodes instead of mutating the given ones.
+                return REMOVE if node.name.value == MIXIN_NAME else None
 
-        copied_node = deepcopy(node)
-        visit(copied_node, RemoveMixinVisitor())
-        return copied_node
+        return visit(node, RemoveMixinVisitor())

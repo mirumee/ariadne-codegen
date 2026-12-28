@@ -305,3 +305,44 @@ def test_get_operation_as_str_returns_fragments_str_without_mixin_directive():
     assert field_field2.directives[0].name.value == MIXIN_NAME
     field_field1 = fragment_with_mixin.selection_set.selections[0]
     assert field_field1.directives[0].name.value == MIXIN_NAME
+
+
+def test_get_operation_as_str_returns_str_without_mixin_on_fragment_definition():
+    query_str = "query CustomQuery { query2 { ...TestFragment } }"
+    fragment_str = """
+        fragment TestFragment on CustomType
+          @mixin(from: ".mixins", import: "TestMixin") {
+            id
+            field1 @include(if: true) @mixin(from: ".mixins", import: "TestMixin1") {
+                fielda
+            }
+        }
+    """
+    expected_fragment_str = format_graphql_str(
+        """
+        fragment TestFragment on CustomType {
+            id
+            field1 @include(if: true) {
+                fielda
+            }
+        }
+        """
+    )
+    fragment = cast(FragmentDefinitionNode, parse(fragment_str).definitions[0])
+    generator = ResultTypesGenerator(
+        schema=build_ast_schema(parse(SCHEMA_STR)),
+        operation_definition=cast(
+            OperationDefinitionNode, parse(query_str).definitions[0]
+        ),
+        enums_module_name="enums",
+        fragments_definitions={"TestFragment": fragment},
+    )
+
+    result = generator.get_operation_as_str()
+
+    assert MIXIN_NAME not in result
+    assert expected_fragment_str in result
+    # tests that fragment definition still contains mixin directives
+    assert fragment.directives[0].name.value == MIXIN_NAME
+    field_field1 = fragment.selection_set.selections[1]
+    assert [d.name.value for d in field_field1.directives] == ["include", MIXIN_NAME]
