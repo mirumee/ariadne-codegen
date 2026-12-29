@@ -4,11 +4,20 @@ query getA(
   $id: CUSTOMID!
   $input: TestInput!
   $other: NOTMAPPED!
+  $builtin: ID!
 ) {
-  testQuery(date: $date, code: $code, id: $id, input: $input, other: $other) {
+  testQuery(
+    date: $date
+    code: $code
+    id: $id
+    input: $input
+    other: $other
+    builtin: $builtin
+  ) {
     date
     code
     id
     other
+    builtin
   }
 }

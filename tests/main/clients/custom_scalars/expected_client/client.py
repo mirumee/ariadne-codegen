@@ -19,15 +19,24 @@ class Client(AsyncBaseClient):
         id: int,
         input: TestInput,
         other: Any,
+        builtin: int,
         **kwargs: Any,
     ) -> GetA:
         query = gql("""
-            query getA($date: DATETIME!, $code: CODE!, $id: CUSTOMID!, $input: TestInput!, $other: NOTMAPPED!) {
-              testQuery(date: $date, code: $code, id: $id, input: $input, other: $other) {
+            query getA($date: DATETIME!, $code: CODE!, $id: CUSTOMID!, $input: TestInput!, $other: NOTMAPPED!, $builtin: ID!) {
+              testQuery(
+                date: $date
+                code: $code
+                id: $id
+                input: $input
+                other: $other
+                builtin: $builtin
+              ) {
                 date
                 code
                 id
                 other
+                builtin
               }
             }
             """)
@@ -37,6 +46,7 @@ class Client(AsyncBaseClient):
             "id": id,
             "input": input,
             "other": other,
+            "builtin": builtin,
         }
         response = await self.execute(
             query=query, operation_name="getA", variables=variables, **kwargs

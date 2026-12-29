@@ -28,10 +28,12 @@ from graphql import (
 )
 
 from ariadne_codegen.client_generators.constants import (
+    ANNOTATED,
     FIELD_CLASS,
     LIST,
     MODEL_VALIDATE_METHOD,
     OPTIONAL,
+    PLAIN_SERIALIZER,
     UPLOAD_CLASS_NAME,
 )
 from ariadne_codegen.client_generators.input_fields import (
@@ -123,6 +125,49 @@ def test_parse_input_field_type_returns_annotation_for_custom_scalar(
 
     assert compare_ast(annotation, expected_annotation)
     assert type_name == "SCALARXYZ"
+
+
+@pytest.mark.parametrize(
+    "type_",
+    [
+        GraphQLString,
+        GraphQLID,
+        GraphQLInt,
+        GraphQLBoolean,
+        GraphQLFloat,
+        GraphQLScalarType("Upload"),
+    ],
+)
+def test_parse_input_field_type_returns_annotation_for_built_in_scalar_mapped_as_custom(
+    type_,
+):
+    expected_annotation = ast.Subscript(
+        value=ast.Name(id=ANNOTATED),
+        slice=ast.Tuple(
+            elts=[
+                ast.Name(id="Custom"),
+                ast.Call(
+                    func=ast.Name(id=PLAIN_SERIALIZER),
+                    args=[ast.Name(id="serialize_custom")],
+                    keywords=[],
+                ),
+            ]
+        ),
+    )
+
+    annotation, type_name = parse_input_field_type(
+        type_=GraphQLNonNull(type_),
+        custom_scalars={
+            type_.name: ScalarData(
+                type_=".custom_scalars.Custom",
+                serialize=".custom_scalars.serialize_custom",
+                graphql_name=type_.name,
+            )
+        },
+    )
+
+    assert compare_ast(annotation, expected_annotation)
+    assert type_name == type_.name
 
 
 @pytest.mark.parametrize(

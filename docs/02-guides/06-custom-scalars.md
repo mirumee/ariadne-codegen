@@ -37,6 +37,17 @@ In this case the scalar is mapped to the built-in `str` which doesn't require cu
 type = "str"
 ```
 
+## Example with overridden built-in scalar
+
+Built-in scalars (`String`, `ID`, `Int`, `Float` and `Boolean`) can be mapped in the
+same way. The given `type` then replaces the default Python type in arguments, inputs
+and result models.
+
+```toml
+[tool.ariadne-codegen.scalars.ID]
+type = "int"
+```
+
 ## Example with type supported by pydantic
 
 In this scenario the scalar is represented as `datetime`, so it needs to be imported.

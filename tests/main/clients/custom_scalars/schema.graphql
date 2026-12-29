@@ -9,6 +9,7 @@ type Query {
     id: CUSTOMID!
     input: TestInput!
     other: NOTMAPPED!
+    builtin: ID!
   ): TestType!
 }
 
@@ -17,6 +18,7 @@ type TestType {
   code: CODE!
   id: CUSTOMID!
   other: NOTMAPPED!
+  builtin: ID!
 }
 
 input TestInput {
@@ -24,6 +26,7 @@ input TestInput {
   b: CODE!
   c: CUSTOMID!
   d: NOTMAPPED!
+  e: ID!
 }
 
 scalar DATETIME

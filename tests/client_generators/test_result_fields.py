@@ -29,6 +29,7 @@ from graphql import (
 
 from ariadne_codegen.client_generators.constants import (
     ANNOTATED,
+    BEFORE_VALIDATOR,
     DISCRIMINATOR_KEYWORD,
     FIELD_CLASS,
     INCLUDE_DIRECTIVE_NAME,
@@ -314,6 +315,46 @@ def test_parse_scalar_type_returns_annotation_for_custom_scalar(
 
     assert compare_ast(annotation, expected_annotation)
     assert context.custom_scalars == ["SCALARXYZ"]
+
+
+@pytest.mark.parametrize(
+    "type_", [GraphQLString, GraphQLID, GraphQLInt, GraphQLBoolean, GraphQLFloat]
+)
+def test_parse_scalar_type_returns_annotation_for_built_in_scalar_mapped_as_custom(
+    type_,
+):
+    context = FieldContext(
+        definitions=Definitions(
+            schema=GraphQLSchema(),
+            field_node=FieldNode(),
+            custom_scalars={
+                type_.name: ScalarData(
+                    type_=".custom_scalars.Custom",
+                    parse=".custom_scalars.parse_custom",
+                    graphql_name=type_.name,
+                )
+            },
+            fragments_definitions={},
+        )
+    )
+    expected_annotation = ast.Subscript(
+        value=ast.Name(id=ANNOTATED),
+        slice=ast.Tuple(
+            elts=[
+                ast.Name(id="Custom"),
+                ast.Call(
+                    func=ast.Name(id=BEFORE_VALIDATOR),
+                    args=[ast.Name(id="parse_custom")],
+                    keywords=[],
+                ),
+            ]
+        ),
+    )
+
+    annotation = parse_scalar_type(type_=type_, nullable=False, context=context)
+
+    assert compare_ast(annotation, expected_annotation)
+    assert context.custom_scalars == [type_.name]
 
 
 # (
