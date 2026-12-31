@@ -149,8 +149,7 @@ def parse_input_const_value_node(
         return generate_constant(None)
 
     if isinstance(node, EnumValueNode):
-        member_name = process_name(node.value, convert_to_snake_case=False)
-        return generate_name(f"{field_type}.{member_name}")
+        return _generate_enum_default(node, field_type, nested_object)
 
     if isinstance(node, ListValueNode):
         list_ = generate_list(
@@ -194,29 +193,45 @@ def parse_input_const_value_node(
                 ],
             ),
         )
-        if not nested_object:
-            return generate_call(
-                func=generate_name(FIELD_CLASS),
-                keywords=[
-                    generate_keyword(
-                        value=generate_lambda(
-                            body=generate_call(
-                                func=generate_attribute(
-                                    value=generate_subscript(
-                                        value=generate_call(
-                                            func=generate_name("globals")
-                                        ),
-                                        slice_=generate_constant(field_type),
-                                    ),
-                                    attr=MODEL_VALIDATE_METHOD,
-                                ),
-                                args=[dict_],
-                            )
-                        ),
-                        arg="default_factory",
-                    )
-                ],
-            )
-        return dict_
+        if nested_object:
+            return dict_
+        return _generate_input_object_default(dict_, field_type, nested_list)
 
     return None
+
+
+def _generate_enum_default(
+    node: EnumValueNode, field_type: str, nested_object: bool
+) -> ast.expr:
+    # Inside an input object `field_type` is the input, not the enum. The dict goes
+    # through `model_validate`, which turns the value into the member.
+    if nested_object:
+        return generate_constant(node.value)
+
+    member_name = process_name(node.value, convert_to_snake_case=False)
+    return generate_name(f"{field_type}.{member_name}")
+
+
+def _generate_input_object_default(
+    dict_: ast.Dict, field_type: str, nested_list: bool
+) -> ast.Call:
+    model = generate_call(
+        func=generate_attribute(
+            value=generate_subscript(
+                value=generate_call(func=generate_name("globals")),
+                slice_=generate_constant(field_type),
+            ),
+            attr=MODEL_VALIDATE_METHOD,
+        ),
+        args=[dict_],
+    )
+    # A list already sits in a `default_factory`, so its items are plain models.
+    if nested_list:
+        return model
+
+    return generate_call(
+        func=generate_name(FIELD_CLASS),
+        keywords=[
+            generate_keyword(value=generate_lambda(body=model), arg="default_factory")
+        ],
+    )

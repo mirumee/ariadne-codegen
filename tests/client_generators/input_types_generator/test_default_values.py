@@ -263,3 +263,41 @@ def test_generate_returns_module_with_parsed_nested_object_as_default_value():
     assert isinstance(field_def, ast.AnnAssign)
     assert field_def.value
     assert compare_ast(field_def.value, expected_field_value)
+
+
+@pytest.mark.parametrize(
+    "field_str, expected_value",
+    [
+        (
+            "field: SecondInput = {color: GREEN, colors: [RED]}",
+            "Field(default_factory=lambda: globals()['SecondInput']"
+            ".model_validate({'color': 'GREEN', 'colors': ['RED']}))",
+        ),
+        (
+            "field: [SecondInput!] = [{color: GREEN}]",
+            "Field(default_factory=lambda: [globals()['SecondInput']"
+            ".model_validate({'color': 'GREEN'})])",
+        ),
+    ],
+)
+def test_generate_returns_module_with_input_object_defaults_containing_enums(
+    field_str, expected_value
+):
+    schema_str = f"""
+    enum Color {{ RED GREEN }}
+
+    input TestInput {{ {field_str} }}
+
+    input SecondInput {{
+        color: Color
+        colors: [Color!]
+    }}
+    """
+    generator = InputTypesGenerator(schema=build_ast_schema(parse(schema_str)))
+
+    module = generator.generate()
+
+    field_def = get_class_def(module, 0).body[0]
+    assert isinstance(field_def, ast.AnnAssign)
+    assert field_def.value
+    assert ast.unparse(field_def.value) == expected_value
