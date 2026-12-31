@@ -196,6 +196,47 @@ def test_generate_returns_module_with_parsed_inputs_object_field_with_default_va
     assert compare_ast(field_def.value, expected_field_value)
 
 
+def test_generate_returns_module_with_enum_defaults_as_strings_for_literals():
+    schema_str = """
+    enum Color {
+        RED
+        GREEN
+        BLUE
+    }
+
+    input NestedInput {
+        color: Color!
+    }
+
+    input TestInput {
+        color: Color! = GREEN
+        colors: [Color!]! = [RED, BLUE]
+        nested: NestedInput! = { color: BLUE }
+    }
+    """
+    generator = InputTypesGenerator(
+        schema=build_ast_schema(parse(schema_str)), enums_as_literals=True
+    )
+
+    module = generator.generate()
+
+    class_def = get_class_def(module, name_filter="TestInput")
+    assert isinstance(class_def, ast.ClassDef)
+    field_values = {
+        ast.unparse(field.target): ast.unparse(field.value)
+        for field in class_def.body
+        if isinstance(field, ast.AnnAssign) and field.value
+    }
+    assert field_values == {
+        "color": "'GREEN'",
+        "colors": "Field(default_factory=lambda: ['RED', 'BLUE'])",
+        "nested": (
+            "Field(default_factory=lambda: globals()['NestedInput']"
+            ".model_validate({'color': 'BLUE'}))"
+        ),
+    }
+
+
 def test_generate_returns_module_with_parsed_nested_object_as_default_value():
     schema_str = """
     input TestInput {

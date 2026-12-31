@@ -43,6 +43,8 @@ def generate_enum(self, class_def: ast.ClassDef, enum_type: GraphQLEnumType) -> 
 
 Called once per enum type in the schema, after the class definition is built but before it is added to the enums module.
 
+Not called for enums generated when `enums_as_literals = true`: those are written as `Literal` aliases rather than classes. Use `generate_enums_module` or `generate_enums_code` to post-process them.
+
 ### generate_input_field
 
 ```py

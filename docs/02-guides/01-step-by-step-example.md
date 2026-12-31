@@ -229,7 +229,7 @@ class UserCreateInput(BaseModel):
 
 ### Enums
 
-GraphQL enums are converted into Python `Enum` classes. They can be used directly in input types and queries.
+GraphQL enums are converted into Python `Enum` classes by default. They can be used directly in input types and queries.
 
 ```python
 # graphql_client/enums.py
@@ -241,6 +241,30 @@ class Color(str, Enum):
     BLUE = "BLUE"
     YELLOW = "YELLOW"
 ```
+
+Set `enums_as_literals = true` to generate `typing.Literal` aliases of the GraphQL names instead:
+
+```toml
+[tool.ariadne-codegen]
+enums_as_literals = true
+```
+
+```python
+# graphql_client/enums.py
+from typing import Literal
+
+Color = Literal["BLACK", "WHITE", "RED", "GREEN", "BLUE", "YELLOW"]
+```
+
+Input types, result models and client arguments keep referencing `Color`, and Pydantic
+validates and serializes the same string values. Pass the string value (`"RED"`) instead of
+the `Color.RED` member; enum defaults in generated input models are plain strings.
+
+The alias is fixed at generation time: this setting changes how enums are represented, not
+when Pydantic accepts a value, so a variant added to the server schema still has to be
+regenerated into the client before it passes validation. The `generate_enum` plugin hook is
+not called for enums generated this way; `generate_enums_module` and `generate_enums_code`
+still are.
 
 ### Query/mutation/subscription types
 

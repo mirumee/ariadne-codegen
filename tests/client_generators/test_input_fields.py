@@ -299,6 +299,16 @@ def test_parse_input_const_value_node_returns_correct_constant(
     )
 
 
+def test_parse_input_const_value_node_returns_string_for_enum_with_literals():
+    result = parse_input_const_value_node(
+        node=EnumValueNode(value="and"),
+        field_type="TestEnum",
+        enums_as_literals=True,
+    )
+
+    assert compare_ast(result, ast.Constant(value="and"))
+
+
 @pytest.mark.parametrize(
     "node, field_type, expected_result",
     [

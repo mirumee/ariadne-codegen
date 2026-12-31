@@ -44,6 +44,7 @@ Exactly one of the following parameters is required - they are mutually exclusiv
 - `convert_to_snake_case` (defaults to `true`) - a flag that specifies whether to convert fields and arguments names to snake case
 - `include_all_inputs` (defaults to `true`) - a flag specifying whether to include all inputs defined in the schema, or only those used in supplied operations
 - `include_all_enums` (defaults to `true`) - a flag specifying whether to include all enums defined in the schema, or only those used in supplied operations
+- `enums_as_literals` (defaults to `false`) - generate enums as `typing.Literal` aliases of their GraphQL names instead of `str, Enum` classes. The generated type names and imports stay the same, enum defaults in input types become plain strings, and Pydantic validates and serializes the same string values. Enum members such as `Color.RED` are no longer available; use the string value (`"RED"`) instead. See [Enums](../02-guides/01-step-by-step-example.md#enums).
 - `async_client` (defaults to `true`) - default generated client is `async`, change this to option `false` to generate synchronous client instead
 - `opentelemetry_client` (defaults to `false`) - default base clients don't support any performance tracing. Change this option to `true` to use the base client with Open Telemetry support.
 - `multipart_uploads` (defaults to `true`) - when set to `false`, a lighter base client variant is generated that omits multipart file upload support.

@@ -416,3 +416,11 @@ def test_get_client_settings_applies_show_deprecation_warnings(tmp_path, monkeyp
 
         assert settings.show_deprecation_warnings is False
         assert not _deprecation_warning_is_shown()
+
+
+def test_get_client_settings_parses_enums_as_literals(tmp_path):
+    config_dict = _client_config_dict(tmp_path, enums_as_literals=True)
+
+    settings = get_client_settings(config_dict)
+
+    assert settings.enums_as_literals is True

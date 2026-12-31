@@ -875,7 +875,11 @@ def get_package_generator(
     init_generator = InitFileGenerator(
         plugin_manager=plugin_manager, lazy_imports=settings.lazy_imports
     )
-    enums_generator = EnumsGenerator(schema=schema, plugin_manager=plugin_manager)
+    enums_generator = EnumsGenerator(
+        schema=schema,
+        plugin_manager=plugin_manager,
+        enums_as_literals=settings.enums_as_literals,
+    )
     input_types_generator = InputTypesGenerator(
         schema=schema,
         enums_module=settings.enums_module_name,
@@ -886,6 +890,7 @@ def get_package_generator(
         plugin_manager=plugin_manager,
         defer_model_build=settings.defer_model_build,
         use_alias_generator=settings.use_alias_generator,
+        enums_as_literals=settings.enums_as_literals,
     )
     fragments_definitions = {f.name.value: f for f in fragments or []}
     fragments_generator = FragmentsGenerator(

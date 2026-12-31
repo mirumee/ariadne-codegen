@@ -1,0 +1,27 @@
+enum Color {
+  RED
+  GREEN
+  BLUE
+}
+
+input NestedInput {
+  color: Color!
+}
+
+input UserInput {
+  name: String!
+  color: Color! = GREEN
+  colors: [Color!]! = [RED, BLUE]
+  nested: NestedInput! = { color: BLUE }
+}
+
+type User {
+  id: ID!
+  color: Color!
+  favoriteColor: Color
+  palette: [Color!]!
+}
+
+type Query {
+  user(input: UserInput!): User!
+}

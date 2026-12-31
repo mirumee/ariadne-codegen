@@ -969,3 +969,34 @@ def test_models_only_settings_accepts_optional_queries_path(tmp_path):
 
     assert settings.queries_path == queries_path.as_posix()
     assert "queries" in settings.used_settings_message
+
+
+def test_client_settings_enums_as_literals_defaults_to_false(tmp_path):
+    schema_path = tmp_path / "schema.graphql"
+    schema_path.touch()
+    queries_path = tmp_path / "queries.graphql"
+    queries_path.touch()
+
+    settings = ClientSettings(
+        schema_path=schema_path.as_posix(),
+        queries_path=queries_path.as_posix(),
+    )
+
+    assert settings.enums_as_literals is False
+    assert "Generating enums as str, Enum classes." in settings.used_settings_message
+
+
+def test_client_settings_enums_as_literals_can_be_set_to_true(tmp_path):
+    schema_path = tmp_path / "schema.graphql"
+    schema_path.touch()
+    queries_path = tmp_path / "queries.graphql"
+    queries_path.touch()
+
+    settings = ClientSettings(
+        schema_path=schema_path.as_posix(),
+        queries_path=queries_path.as_posix(),
+        enums_as_literals=True,
+    )
+
+    assert settings.enums_as_literals is True
+    assert "Generating enums as Literal aliases" in settings.used_settings_message

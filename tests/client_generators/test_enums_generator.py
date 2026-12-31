@@ -1,12 +1,25 @@
 import ast
 
 import pytest
-from graphql import GraphQLEnumType, GraphQLSchema, build_ast_schema, parse
+from graphql import (
+    GraphQLEnumType,
+    GraphQLEnumValue,
+    GraphQLSchema,
+    build_ast_schema,
+    parse,
+)
 
 from ariadne_codegen.client_generators.constants import ENUM_CLASS, ENUM_MODULE
 from ariadne_codegen.client_generators.enums import EnumsGenerator
+from ariadne_codegen.exceptions import ParsingError
 
-from ..utils import compare_ast, filter_class_defs, get_class_def
+from ..utils import (
+    compare_ast,
+    filter_ast_objects,
+    filter_class_defs,
+    filter_imports,
+    get_class_def,
+)
 
 
 def test_generate_returns_module_with_correct_imports():
@@ -252,3 +265,118 @@ def test_generate_triggers_process_name_hook_for_every_enum_value(
     assert mocked_plugin_manager.process_name.call_count == 3
     names_passed = [c.args[0] for c in mocked_plugin_manager.process_name.mock_calls]
     assert names_passed == ["A", "B", "C"]
+
+
+def test_generate_with_enums_as_literals_returns_literal_aliases():
+    schema_str = """
+    enum CustomEnum {
+        VALUE1
+        VALUE2
+        from
+    }
+
+    enum SingleValueEnum {
+        ONLY
+    }
+    """
+    generator = EnumsGenerator(
+        schema=build_ast_schema(parse(schema_str)), enums_as_literals=True
+    )
+
+    module = generator.generate()
+    assert generator.get_generated_public_names() == ["CustomEnum", "SingleValueEnum"]
+    assert compare_ast(
+        filter_imports(module),
+        [ast.ImportFrom(module="typing", names=[ast.alias(name="Literal")], level=0)],
+    )
+    assert not filter_class_defs(module)
+    assignments = filter_ast_objects(module, ast.Assign)
+    assert [ast.unparse(assignment.targets[0]) for assignment in assignments] == [
+        "CustomEnum",
+        "SingleValueEnum",
+    ]
+    assert compare_ast(
+        assignments[0].value,
+        ast.parse('Literal["VALUE1", "VALUE2", "from"]', mode="eval").body,
+    )
+    assert compare_ast(
+        assignments[1].value, ast.parse('Literal["ONLY"]', mode="eval").body
+    )
+
+
+def test_generate_with_enums_as_literals_returns_filtered_aliases():
+    schema_str = """
+    enum EnumA {
+        A1
+        A2
+    }
+
+    enum EnumB {
+        B1
+        B2
+    }
+    """
+    generator = EnumsGenerator(
+        schema=build_ast_schema(parse(schema_str)), enums_as_literals=True
+    )
+
+    module = generator.generate(types_to_include=["EnumB"])
+
+    assert generator.get_generated_public_names() == ["EnumB"]
+    assignments = filter_ast_objects(module, ast.Assign)
+    assert [ast.unparse(assignment.targets[0]) for assignment in assignments] == [
+        "EnumB"
+    ]
+    assert compare_ast(
+        assignments[0].value,
+        ast.parse('Literal["B1", "B2"]', mode="eval").body,
+    )
+
+
+def test_generate_with_enums_as_literals_uses_graphql_names():
+    enum_type = GraphQLEnumType(
+        name="Mapped",
+        values={
+            "FIRST": GraphQLEnumValue(value=1),
+            "SECOND": GraphQLEnumValue(value=2),
+        },
+    )
+    generator = EnumsGenerator(
+        schema=GraphQLSchema(types=[enum_type]), enums_as_literals=True
+    )
+
+    module = generator.generate()
+
+    assignments = filter_ast_objects(module, ast.Assign)
+    assert compare_ast(
+        assignments[0].value,
+        ast.parse('Literal["FIRST", "SECOND"]', mode="eval").body,
+    )
+
+
+def test_generate_with_enums_as_literals_skips_generate_enum_hook(
+    mocked_plugin_manager,
+):
+    schema_str = """
+    enum TestEnum {
+        A
+        B
+    }
+    """
+    generator = EnumsGenerator(
+        schema=build_ast_schema(parse(schema_str)),
+        plugin_manager=mocked_plugin_manager,
+        enums_as_literals=True,
+    )
+
+    generator.generate()
+
+    assert not mocked_plugin_manager.generate_enum.called
+    assert mocked_plugin_manager.generate_enums_module.called
+
+
+def test_generate_with_enums_as_literals_raises_for_enum_without_values():
+    schema = GraphQLSchema(types=[GraphQLEnumType(name="Empty", values={})])
+
+    with pytest.raises(ParsingError):
+        EnumsGenerator(schema=schema, enums_as_literals=True)

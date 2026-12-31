@@ -55,6 +55,7 @@ class InputTypesGenerator:
         plugin_manager: Optional[PluginManager] = None,
         defer_model_build: bool = False,
         use_alias_generator: bool = False,
+        enums_as_literals: bool = False,
     ) -> None:
         self.schema = schema
         self.convert_to_snake_case = convert_to_snake_case
@@ -63,6 +64,7 @@ class InputTypesGenerator:
         self.plugin_manager = plugin_manager
         self.defer_model_build = defer_model_build
         self.use_alias_generator = use_alias_generator
+        self.enums_as_literals = enums_as_literals
         self.multipart_uploads = upload_import is not None
 
         self._imports = [
@@ -206,7 +208,10 @@ class InputTypesGenerator:
                 target=generate_name(name),
                 annotation=annotation,
                 value=parse_input_field_default_value(
-                    node=field.ast_node, annotation=annotation, field_type=field_type
+                    node=field.ast_node,
+                    annotation=annotation,
+                    field_type=field_type,
+                    enums_as_literals=self.enums_as_literals,
                 ),
                 lineno=lineno,
             )
