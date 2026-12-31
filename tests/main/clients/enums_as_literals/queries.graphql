@@ -1,0 +1,8 @@
+query GetUser($input: UserInput!) {
+  user(input: $input) {
+    id
+    color
+    favoriteColor
+    palette
+  }
+}

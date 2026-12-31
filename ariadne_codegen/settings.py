@@ -170,6 +170,7 @@ class GeneratorSettings(BaseSettings):
     convert_to_snake_case: bool = True
     include_all_inputs: bool = True
     include_all_enums: bool = True
+    enums_as_literals: bool = False
     skip_validation_rules: list[str] = field(
         default_factory=lambda: [
             "NoUnusedFragments",
@@ -235,6 +236,14 @@ class GeneratorSettings(BaseSettings):
                 "(faster import of generated models)."
             )
         return use_alias_generator_msg
+
+    def get_enums_as_literals_msg(self) -> str:
+        if self.enums_as_literals:
+            return (
+                "Generating enums as Literal aliases of their GraphQL names "
+                "instead of str, Enum classes."
+            )
+        return "Generating enums as str, Enum classes."
 
 
 @dataclass
@@ -375,6 +384,7 @@ class ClientSettings(GeneratorSettings):
             Using '{self.base_client_name}' as base client class.
             Copying base client class from '{self.base_client_file_path}'.
             Generating enums into '{self.enums_module_name}.py'.
+            {self.get_enums_as_literals_msg()}
             Generating inputs into '{self.input_types_module_name}.py'.
             Generating fragments into '{self.fragments_module_name}.py'.
             Comments type: {self.include_comments.value}
@@ -450,6 +460,7 @@ class ModelsOnlySettings(GeneratorSettings):
             Using '{self.target_package_name}' as package name.
             Generating package into '{self.target_package_path}'.
             Generating enums into '{self.enums_module_name}.py'.
+            {self.get_enums_as_literals_msg()}
             Generating inputs into '{self.input_types_module_name}.py'.
             Generating fragments into '{self.fragments_module_name}.py'.
             Comments type: {self.include_comments.value}

@@ -11,6 +11,7 @@ Python code generator that turns a GraphQL schema and your operations into a ful
 ## Features
 
 - **Fully typed models** - Pydantic models for schema types, inputs, enums, fragments, and every operation's result.
+- **Optional Literal enums** - set `enums_as_literals = true` to generate enums as `typing.Literal` aliases instead of `Enum` classes.
 - **Typed client methods** - each query, mutation, and subscription becomes a method with typed arguments and a typed return value.
 - **[Async or sync](docs/02-guides/10-async-vs-sync.md)** - generate an async client (default) or a synchronous one.
 - **[Subscriptions](docs/02-guides/04-subscriptions.md)** - real-time updates over WebSockets (`graphql-transport-ws`).

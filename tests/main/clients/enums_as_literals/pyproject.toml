@@ -1,0 +1,5 @@
+[tool.ariadne-codegen]
+schema_path = "schema.graphql"
+queries_path = "queries.graphql"
+target_package_name = "enums_as_literals_client"
+enums_as_literals = true

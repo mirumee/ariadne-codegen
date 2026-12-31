@@ -111,10 +111,13 @@ def parse_input_field_default_value(
     node: Optional[InputValueDefinitionNode],
     annotation: Annotation,
     field_type: str = "",
+    enums_as_literals: bool = False,
 ) -> Optional[ast.expr]:
     if node and node.default_value:
         return parse_input_const_value_node(
-            node=node.default_value, field_type=field_type
+            node=node.default_value,
+            field_type=field_type,
+            enums_as_literals=enums_as_literals,
         )
 
     if (node and not isinstance(node.type, NonNullTypeNode)) or (
@@ -132,6 +135,7 @@ def parse_input_const_value_node(
     field_type: str = "",
     nested_list=False,
     nested_object=False,
+    enums_as_literals: bool = False,
 ) -> Optional[ast.expr]:
     if isinstance(node, IntValueNode):
         return generate_constant(int(node.value))
@@ -149,8 +153,7 @@ def parse_input_const_value_node(
         return generate_constant(None)
 
     if isinstance(node, EnumValueNode):
-        member_name = process_name(node.value, convert_to_snake_case=False)
-        return generate_name(f"{field_type}.{member_name}")
+        return _parse_enum_default(node, field_type, enums_as_literals)
 
     if isinstance(node, ListValueNode):
         list_ = generate_list(
@@ -162,6 +165,7 @@ def parse_input_const_value_node(
                         field_type=field_type,
                         nested_object=nested_object,
                         nested_list=True,
+                        enums_as_literals=enums_as_literals,
                     )
                     for v in node.values
                 ],
@@ -189,6 +193,7 @@ def parse_input_const_value_node(
                         field_type=field_type,
                         nested_object=True,
                         nested_list=True,
+                        enums_as_literals=enums_as_literals,
                     )
                     for f in node.fields
                 ],
@@ -220,3 +225,14 @@ def parse_input_const_value_node(
         return dict_
 
     return None
+
+
+def _parse_enum_default(
+    node: EnumValueNode, field_type: str, enums_as_literals: bool
+) -> ast.expr:
+    if enums_as_literals:
+        # Literal aliases have no members to reference; their values are plain
+        # strings, and the GraphQL name is the string on the wire.
+        return generate_constant(node.value)
+    member_name = process_name(node.value, convert_to_snake_case=False)
+    return generate_name(f"{field_type}.{member_name}")

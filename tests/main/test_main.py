@@ -914,6 +914,83 @@ def test_main_with_lazy_imports_imports_generated_modules_on_first_use(
 
 
 @pytest.mark.parametrize(
+    "project_dir, package_name",
+    [
+        (
+            (
+                CLIENTS_PATH / "enums_as_literals" / "pyproject.toml",
+                (
+                    CLIENTS_PATH / "enums_as_literals" / "queries.graphql",
+                    CLIENTS_PATH / "enums_as_literals" / "schema.graphql",
+                ),
+            ),
+            "enums_as_literals_client",
+        ),
+    ],
+    indirect=["project_dir"],
+)
+def test_main_with_enums_as_literals_generates_usable_literal_models(
+    project_dir, package_name
+):
+    """Literal aliases must work as Pydantic input/result types and defaults."""
+    result = CliRunner().invoke(main)
+
+    assert result.exit_code == 0, result.output
+    enums_code = (project_dir / package_name / "enums.py").read_text()
+    assert "from typing import Literal" in enums_code
+    assert 'Color = Literal["RED", "GREEN", "BLUE"]' in enums_code
+    assert "class Color" not in enums_code
+
+    sys.path.insert(0, str(project_dir))
+    for name in [n for n in list(sys.modules) if n.split(".")[0] == package_name]:
+        del sys.modules[name]
+    try:
+        package = importlib.import_module(package_name)
+        from pydantic import ValidationError
+
+        defaults = package.UserInput(name="Ann")
+        assert defaults.color == "GREEN"
+        assert defaults.colors == ["RED", "BLUE"]
+        assert defaults.nested.color == "BLUE"
+
+        explicit = package.UserInput(
+            name="Bob",
+            color="BLUE",
+            colors=["GREEN"],
+            nested={"color": "RED"},
+        )
+        assert type(explicit.color) is str
+        assert explicit.model_dump_json() == (
+            '{"name":"Bob","color":"BLUE","colors":["GREEN"],"nested":{"color":"RED"}}'
+        )
+
+        # Literal validation stays strict: only values known at generation time
+        # pass. This mirrors the previous Enum-based validation.
+        with pytest.raises(ValidationError):
+            package.UserInput(name="Cid", color="PURPLE")
+
+        response = package.GetUser.model_validate(
+            {
+                "user": {
+                    "id": "1",
+                    "color": "BLUE",
+                    "favoriteColor": "RED",
+                    "palette": ["RED", "GREEN"],
+                }
+            }
+        )
+        assert response.user.color == "BLUE"
+        assert response.user.favorite_color == "RED"
+        assert response.user.palette == ["RED", "GREEN"]
+        assert type(response.user.color) is str
+        assert '"color":"BLUE"' in response.model_dump_json()
+    finally:
+        for name in [n for n in list(sys.modules) if n.split(".")[0] == package_name]:
+            del sys.modules[name]
+        sys.path.remove(str(project_dir))
+
+
+@pytest.mark.parametrize(
     "project_dir, package_name, single_file_name, expected_file_path",
     [
         (
