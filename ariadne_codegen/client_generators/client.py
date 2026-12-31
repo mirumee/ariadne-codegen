@@ -168,6 +168,10 @@ class ClientGenerator:
         async_: bool = True,
     ):
         """Add method to client."""
+        # Generated methods call these on `self`, so none may replace them.
+        if name in ("execute", "execute_ws", "get_data"):
+            name = f"{name}_"
+
         arguments, arguments_dict = self.arguments_generator.generate(
             definition.variable_definitions
         )
