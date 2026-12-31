@@ -1115,3 +1115,34 @@ def test_generate_does_not_put_shared_import_constants_into_generated_module(
 
     assert [alias.name for alias in UNSET_IMPORT.names] == ["UNSET", "UnsetType"]
     assert [alias.name for alias in UPLOAD_IMPORT.names] == ["Upload"]
+
+
+@pytest.mark.parametrize(
+    "name, expected_name",
+    [
+        ("execute", "execute_"),
+        ("execute_ws", "execute_ws_"),
+        ("get_data", "get_data_"),
+    ],
+)
+def test_add_method_does_not_override_base_client_method(
+    name, expected_name, async_base_client_import
+):
+    generator = ClientGenerator(
+        base_client_import=async_base_client_import,
+        arguments_generator=ArgumentsGenerator(schema=GraphQLSchema()),
+    )
+    operation_str = "query abc { abc }"
+
+    generator.add_method(
+        definition=cast(OperationDefinitionNode, parse(operation_str).definitions[0]),
+        name=name,
+        return_type="Xyz",
+        return_type_module="abc",
+        operation_str=operation_str,
+    )
+    module = generator.generate()
+
+    method_def = get_class_def(module).body[0]
+    assert isinstance(method_def, ast.AsyncFunctionDef)
+    assert method_def.name == expected_name
